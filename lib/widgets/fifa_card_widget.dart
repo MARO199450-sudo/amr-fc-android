@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../models/fifa_models.dart';
@@ -65,6 +68,34 @@ class FifaCardWidget extends StatelessWidget {
         _ => const Color(0xFF1F1600),
       };
 
+  Widget _buildCardImage(String url, Color txt) {
+    if (url.startsWith('data:image/')) {
+      final comma = url.indexOf(',');
+      if (comma != -1) {
+        try {
+          final Uint8List bytes = base64Decode(url.substring(comma + 1));
+          return Image.memory(
+            bytes,
+            fit: BoxFit.cover,
+            width: double.infinity,
+            height: double.infinity,
+            gaplessPlayback: true,
+            errorBuilder: (_, __, ___) => _portraitBody(txt, false),
+          );
+        } catch (_) {
+          return _portraitBody(txt, false);
+        }
+      }
+    }
+    return Image.network(
+      url,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+      errorBuilder: (_, __, ___) => _portraitBody(txt, false),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final height = width * 1.38;
@@ -97,13 +128,7 @@ class FifaCardWidget extends StatelessWidget {
               ),
               clipBehavior: Clip.antiAlias,
               child: card.displayMode == CardDisplayMode.fullCard && hasImage
-                  ? Image.network(
-                      card.imageUrl!,
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                      height: double.infinity,
-                      errorBuilder: (_, __, ___) => _portraitBody(txt, false),
-                    )
+                  ? _buildCardImage(card.imageUrl!, txt)
                   : _portraitBody(txt, hasImage),
             ),
             if (onFavoriteToggle != null && !compact)
@@ -171,11 +196,7 @@ class FifaCardWidget extends StatelessWidget {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(compact ? 6 : 8),
                     child: hasImage
-                        ? Image.network(
-                            card.imageUrl!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => _avatarPlaceholder(txt),
-                          )
+                        ? _buildCardImage(card.imageUrl!, txt)
                         : _avatarPlaceholder(txt),
                   ),
                 ),
