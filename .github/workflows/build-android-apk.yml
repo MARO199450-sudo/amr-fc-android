@@ -28,6 +28,14 @@ jobs:
             flutter create --platforms=android --org com.amrfc --project-name amr_fc .
           fi
 
+      - name: Ensure Android INTERNET permission in release manifest
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "android.permission.INTERNET" "$MANIFEST"; then
+            sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <application|' "$MANIFEST"
+          fi
+          grep -n "permission" "$MANIFEST"
+
       - name: Install dependencies
         run: flutter pub get
 
