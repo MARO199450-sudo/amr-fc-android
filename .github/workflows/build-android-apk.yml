@@ -77,8 +77,8 @@ jobs:
               keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
           }
 
-          '''
-                  txt = header + txt
+          android {'''
+                  txt = txt.replace("android {", header, 1)
               if "signingConfigs {" not in txt:
                   signing_block = '''    signingConfigs {
                   release {
