@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -44,7 +47,36 @@ jobs:
         continue-on-error: true
 
       - name: Build release APK
-        run: flutter build apk --release
+        run: |
+          flutter build apk --release \
+            --build-name="1.0.${{ github.run_number }}" \
+            --build-number="${{ github.run_number }}"
+
+      - name: Prepare release assets
+        run: |
+          mkdir -p release_assets
+          cp build/app/outputs/flutter-apk/app-release.apk release_assets/amr-fc-latest.apk
+          COMMIT_MSG=$(git log -1 --pretty=%s | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read().strip()))')
+          cat <<EOF > release_assets/version.json
+          {
+            "versionName": "1.0.${{ github.run_number }}",
+            "buildNumber": ${{ github.run_number }},
+            "apkUrl": "https://github.com/MARO199450-sudo/amr-fc-android/releases/latest/download/amr-fc-latest.apk",
+            "notes": ${COMMIT_MSG}
+          }
+          EOF
+          cat release_assets/version.json
+
+      - name: Publish GitHub Release (for in-app auto-update)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: "Amr FC v1.0.${{ github.run_number }}"
+          make_latest: true
+          body: "Automatic release build #${{ github.run_number }}"
+          files: |
+            release_assets/amr-fc-latest.apk
+            release_assets/version.json
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
