@@ -45,6 +45,119 @@ class SupabaseService {
     return email.contains('@') ? email.split('@').first : 'مدرب';
   }
 
+  /// Ensures the signed-in user owns at least one personal club and returns it.
+  /// Admin/existing owners get their existing owned club automatically.
+  Future<CloudClub> createPersonalClubIfMissing({String? preferredName}) async {
+    final user = currentUser;
+    if (user == null) {
+      throw Exception('يجب تسجيل الدخول أولاً.');
+    }
+
+    final owned = await client
+        .from('clubs')
+        .select()
+        .eq('owner_id', user.id)
+        .order('created_at', ascending: true)
+        .limit(10);
+
+    final ownedList = (owned as List).whereType<Map<String, dynamic>>().toList();
+    if (ownedList.isNotEmpty) {
+      final preferred = ownedList.firstWhere(
+        (r) => r['id']?.toString() == SupabaseConfig.defaultClubId,
+        orElse: () => ownedList.first,
+      );
+      return CloudClub.fromRow(preferred);
+    }
+
+    final shortId = user.id.replaceAll('-', '').substring(0, 8);
+    final newClubId = 'team-$shortId';
+    final display = currentDisplayName;
+    final rawName = (preferredName != null && preferredName.trim().isNotEmpty)
+        ? preferredName.trim()
+        : 'فريق $display';
+    final clubName = rawName.length > 80 ? rawName.substring(0, 80) : rawName;
+
+    final created = await client
+        .from('clubs')
+        .insert({
+          'id': newClubId,
+          'name': clubName,
+          'owner_id': user.id,
+          'owner_name': display,
+          'is_open_join': false,
+          'allow_member_writes': false,
+        })
+        .select()
+        .single();
+
+    await client.from('club_members').upsert({
+      'club_id': newClubId,
+      'user_id': user.id,
+      'display_name': display,
+      'role': 'owner',
+    });
+
+    await client.from('squads').upsert([
+      {
+        'id': 'squad-team-1',
+        'club_id': newClubId,
+        'name': 'الفريق الأول',
+        'accent_color': '#10B981',
+        'formation': '4-3-3',
+        'tactical_style': 'balanced',
+        'starters': List<String?>.filled(11, null),
+        'bench': List<String?>.filled(7, null),
+        'author_id': user.id,
+        'client_updated_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      {
+        'id': 'squad-team-2',
+        'club_id': newClubId,
+        'name': 'الفريق الثاني',
+        'accent_color': '#3B82F6',
+        'formation': '4-4-2',
+        'tactical_style': 'balanced',
+        'starters': List<String?>.filled(11, null),
+        'bench': List<String?>.filled(7, null),
+        'author_id': user.id,
+        'client_updated_at': DateTime.now().millisecondsSinceEpoch + 1,
+      },
+    ], onConflict: 'club_id,id');
+
+    return CloudClub.fromRow(created);
+  }
+
+  /// Returns clubs owned by the current user plus the default shared card club (`AMR`).
+  Future<List<CloudClub>> fetchAvailableClubs() async {
+    final user = currentUser;
+    final map = <String, CloudClub>{};
+
+    if (user != null) {
+      final owned = await client
+          .from('clubs')
+          .select()
+          .eq('owner_id', user.id)
+          .order('created_at', ascending: true);
+      for (final row in (owned as List).whereType<Map<String, dynamic>>()) {
+        final c = CloudClub.fromRow(row);
+        map[c.id] = c;
+      }
+    }
+
+    final shared = await client
+        .from('clubs')
+        .select()
+        .eq('is_open_join', true)
+        .order('id', ascending: true)
+        .limit(20);
+    for (final row in (shared as List).whereType<Map<String, dynamic>>()) {
+      final c = CloudClub.fromRow(row);
+      map.putIfAbsent(c.id, () => c);
+    }
+
+    return map.values.toList();
+  }
+
   /// Ensures the signed-in user has a membership row in an open club (or creates it).
   Future<CloudClub> ensureClubMembership(String clubId) async {
     final cleanId = clubId.trim().isEmpty ? SupabaseConfig.defaultClubId : clubId.trim();
