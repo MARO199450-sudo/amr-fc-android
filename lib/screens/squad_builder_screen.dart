@@ -84,7 +84,7 @@ class SquadBuilderScreen extends StatelessWidget {
           children: [
             Expanded(
               child: DropdownButtonFormField<String>(
-                initialValue: Formations.byId(activeSquad.formation).id,
+                value: Formations.byId(activeSquad.formation).id,
                 decoration: const InputDecoration(
                   labelText: 'التشكيلة',
                   contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -105,7 +105,7 @@ class SquadBuilderScreen extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: DropdownButtonFormField<TacticalStyle>(
-                initialValue: activeSquad.tacticalStyle,
+                value: activeSquad.tacticalStyle,
                 decoration: const InputDecoration(
                   labelText: 'الأسلوب',
                   contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
