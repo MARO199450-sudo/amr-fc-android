@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/supabase_config.dart';
+import 'screens/auth_gate_screen.dart';
 import 'screens/home_shell.dart';
 import 'theme/app_theme.dart';
 
@@ -40,9 +41,24 @@ class _AmrFcAppState extends State<AmrFcApp> {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: HomeShell(
-        isDark: _isDark,
-        onToggleTheme: () => setState(() => _isDark = !_isDark),
+      home: StreamBuilder<AuthState>(
+        stream: Supabase.instance.client.auth.onAuthStateChange,
+        builder: (context, snapshot) {
+          final session =
+              snapshot.data?.session ?? Supabase.instance.client.auth.currentSession;
+          if (session == null) {
+            return AuthGateScreen(
+              isDark: _isDark,
+              onToggleTheme: () => setState(() => _isDark = !_isDark),
+              onAuthenticated: () => setState(() {}),
+            );
+          }
+          return HomeShell(
+            key: ValueKey(session.user.id),
+            isDark: _isDark,
+            onToggleTheme: () => setState(() => _isDark = !_isDark),
+          );
+        },
       ),
     );
   }
