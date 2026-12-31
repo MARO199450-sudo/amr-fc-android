@@ -77,13 +77,28 @@ class _UpdateWatcher extends StatefulWidget {
   State<_UpdateWatcher> createState() => _UpdateWatcherState();
 }
 
-class _UpdateWatcherState extends State<_UpdateWatcher> {
+class _UpdateWatcherState extends State<_UpdateWatcher>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) UpdateService.promptIfAvailable(context);
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      UpdateService.promptIfAvailable(context);
+    }
   }
 
   @override
