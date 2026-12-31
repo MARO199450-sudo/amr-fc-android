@@ -39,6 +39,72 @@ jobs:
           fi
           grep -n "permission" "$MANIFEST"
 
+      - name: Configure permanent release signing (if GitHub Secrets are set)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::warning::Permanent signing secrets not set yet; falling back to ephemeral debug signing."
+            exit 0
+          fi
+
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.jks
+
+          cat <<EOF > android/key.properties
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=upload-keystore.jks
+          EOF
+
+          python3 - <<'PY'
+          import pathlib, re
+
+          groovy = pathlib.Path("android/app/build.gradle")
+          kts = pathlib.Path("android/app/build.gradle.kts")
+
+          if groovy.exists():
+              txt = groovy.read_text(encoding="utf-8")
+              if "key.properties" not in txt:
+                  header = '''def keystoreProperties = new Properties()
+          def keystorePropertiesFile = rootProject.file('key.properties')
+          if (keystorePropertiesFile.exists()) {
+              keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+          }
+
+          '''
+                  txt = header + txt
+              if "signingConfigs {" not in txt:
+                  signing_block = '''    signingConfigs {
+                  release {
+                      keyAlias keystoreProperties['keyAlias']
+                      keyPassword keystoreProperties['keyPassword']
+                      storeFile keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null
+                      storePassword keystoreProperties['storePassword']
+                  }
+              }
+
+              buildTypes {'''
+                  txt = txt.replace("    buildTypes {", signing_block, 1)
+              txt = re.sub(
+                  r"(buildTypes\s*\{\s*release\s*\{[^}]*?)signingConfig\s*=?\s*signingConfigs\.debug",
+                  r"\1signingConfig signingConfigs.release",
+                  txt,
+                  count=1,
+                  flags=re.DOTALL,
+              )
+              groovy.write_text(txt, encoding="utf-8")
+              print("Configured release signing in android/app/build.gradle")
+          elif kts.exists():
+              txt = kts.read_text(encoding="utf-8")
+              print("Found build.gradle.kts (manual Kotlin DSL signing not applied)")
+          else:
+              raise SystemExit("No android/app/build.gradle found")
+          PY
+
       - name: Install dependencies
         run: flutter pub get
 
