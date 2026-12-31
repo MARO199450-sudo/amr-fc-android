@@ -319,7 +319,7 @@ class _CardEditorSheetState extends State<_CardEditorSheet> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<PlayerPosition>(
-                    initialValue: _pos,
+                    value: _pos,
                     decoration: const InputDecoration(labelText: 'المركز'),
                     items: [
                       for (final p in PlayerPosition.values)
@@ -334,7 +334,7 @@ class _CardEditorSheetState extends State<_CardEditorSheet> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: DropdownButtonFormField<CardTier>(
-                    initialValue: _tier,
+                    value: _tier,
                     decoration: const InputDecoration(labelText: 'نوع الكارت'),
                     items: [
                       for (final t in CardTier.values)
