@@ -220,7 +220,7 @@ class _MatchSimulatorScreenState extends State<MatchSimulatorScreen> {
           children: [
             Expanded(
               child: DropdownButtonFormField<String>(
-                initialValue: home.id,
+                value: home.id,
                 decoration: const InputDecoration(labelText: 'صاحب الأرض'),
                 items: [for (final s in widget.squads) DropdownMenuItem(value: s.id, child: Text(s.name))],
                 onChanged: _running ? null : (v) => setState(() => _homeId = v),
@@ -232,7 +232,7 @@ class _MatchSimulatorScreenState extends State<MatchSimulatorScreen> {
             ),
             Expanded(
               child: DropdownButtonFormField<String>(
-                initialValue: away.id,
+                value: away.id,
                 decoration: const InputDecoration(labelText: 'الضيف'),
                 items: [for (final s in widget.squads) DropdownMenuItem(value: s.id, child: Text(s.name))],
                 onChanged: _running ? null : (v) => setState(() => _awayId = v),
