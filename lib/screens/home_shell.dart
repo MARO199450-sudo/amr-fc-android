@@ -80,7 +80,23 @@ class _HomeShellState extends State<HomeShell> {
 
   Future<void> _bootstrap() async {
     final prefs = await SharedPreferences.getInstance();
-    _clubId = prefs.getString(_clubPrefKey) ?? SupabaseConfig.defaultClubId;
+    final svc = SupabaseService.instance;
+    final savedClub = prefs.getString(_clubPrefKey);
+
+    try {
+      if (svc.isSignedIn) {
+        final personal = await svc.createPersonalClubIfMissing();
+        final available = await svc.fetchAvailableClubs();
+        final canUseSaved =
+            savedClub != null && available.any((c) => c.id == savedClub);
+        _clubId = canUseSaved ? savedClub : personal.id;
+      } else {
+        _clubId = savedClub ?? SupabaseConfig.defaultClubId;
+      }
+    } catch (_) {
+      _clubId = savedClub ?? SupabaseConfig.defaultClubId;
+    }
+
     _favIds = (prefs.getStringList(_favPrefKey) ?? []).toSet();
     await _loadClubData(_clubId);
   }
