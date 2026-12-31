@@ -31,12 +31,14 @@ jobs:
             flutter create --platforms=android --org com.amrfc --project-name amr_fc .
           fi
 
-      - name: Ensure Android INTERNET permission in release manifest
+      - name: Ensure Android permissions in release manifest
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
-          if ! grep -q "android.permission.INTERNET" "$MANIFEST"; then
-            sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <application|' "$MANIFEST"
-          fi
+          for PERM in "android.permission.INTERNET" "android.permission.ACCESS_NETWORK_STATE" "android.permission.REQUEST_INSTALL_PACKAGES"; do
+            if ! grep -q "$PERM" "$MANIFEST"; then
+              sed -i "s|<application|<uses-permission android:name=\"$PERM\"/>\n    <application|" "$MANIFEST"
+            fi
+          done
           grep -n "permission" "$MANIFEST"
 
       - name: Configure permanent release signing (if GitHub Secrets are set)
