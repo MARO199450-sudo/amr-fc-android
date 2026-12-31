@@ -31,7 +31,7 @@ class AppTheme {
         elevation: 0,
         centerTitle: false,
       ),
-      cardTheme: CardThemeData(
+      cardTheme: CardTheme(
         color: darkCard,
         elevation: 0,
         shape: RoundedRectangleBorder(
@@ -85,7 +85,7 @@ class AppTheme {
         elevation: 0,
         foregroundColor: Color(0xFF0F172A),
       ),
-      cardTheme: CardThemeData(
+      cardTheme: CardTheme(
         color: lightSurface,
         elevation: 0,
         shape: RoundedRectangleBorder(
