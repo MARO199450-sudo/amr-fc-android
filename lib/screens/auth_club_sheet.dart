@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../models/fifa_models.dart';
 import '../services/supabase_service.dart';
 
 class AuthClubSheet extends StatefulWidget {
@@ -26,11 +27,20 @@ class _AuthClubSheetState extends State<AuthClubSheet> {
   bool _isSignUp = false;
   bool _busy = false;
   String? _error;
+  List<CloudClub> _clubs = [];
 
   @override
   void initState() {
     super.initState();
     _clubCtrl = TextEditingController(text: widget.activeClubId);
+    _loadClubs();
+  }
+
+  Future<void> _loadClubs() async {
+    try {
+      final list = await SupabaseService.instance.fetchAvailableClubs();
+      if (mounted) setState(() => _clubs = list);
+    } catch (_) {}
   }
 
   @override
@@ -132,6 +142,34 @@ class _AuthClubSheetState extends State<AuthClubSheet> {
               icon: const Icon(Icons.sync_rounded),
               label: const Text('تبديل / الانضمام للنادي'),
             ),
+            if (_clubs.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const Text(
+                'النوادي المتاحة:',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final c in _clubs)
+                    ActionChip(
+                      avatar: Icon(
+                        c.ownerId == user?.id ? Icons.star_rounded : Icons.groups_rounded,
+                        size: 16,
+                      ),
+                      label: Text('${c.name} (${c.id})'),
+                      onPressed: _busy
+                          ? null
+                          : () async {
+                              _clubCtrl.text = c.id;
+                              await _switchClub();
+                            },
+                    ),
+                ],
+              ),
+            ],
             const Divider(height: 28),
             if (user != null) ...[
               ListTile(
@@ -143,8 +181,8 @@ class _AuthClubSheetState extends State<AuthClubSheet> {
                   onPressed: _busy
                       ? null
                       : () async {
+                          Navigator.pop(context);
                           await svc.signOut();
-                          if (mounted) setState(() {});
                         },
                   icon: const Icon(Icons.logout_rounded),
                   label: const Text('خروج'),
