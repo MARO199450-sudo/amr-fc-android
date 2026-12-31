@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config/supabase_config.dart';
 import 'screens/auth_gate_screen.dart';
 import 'screens/home_shell.dart';
+import 'services/update_service.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
@@ -47,19 +48,44 @@ class _AmrFcAppState extends State<AmrFcApp> {
           final session =
               snapshot.data?.session ?? Supabase.instance.client.auth.currentSession;
           if (session == null) {
-            return AuthGateScreen(
-              isDark: _isDark,
-              onToggleTheme: () => setState(() => _isDark = !_isDark),
-              onAuthenticated: () => setState(() {}),
+            return _UpdateWatcher(
+              child: AuthGateScreen(
+                isDark: _isDark,
+                onToggleTheme: () => setState(() => _isDark = !_isDark),
+                onAuthenticated: () => setState(() {}),
+              ),
             );
           }
-          return HomeShell(
-            key: ValueKey(session.user.id),
-            isDark: _isDark,
-            onToggleTheme: () => setState(() => _isDark = !_isDark),
+          return _UpdateWatcher(
+            child: HomeShell(
+              key: ValueKey(session.user.id),
+              isDark: _isDark,
+              onToggleTheme: () => setState(() => _isDark = !_isDark),
+            ),
           );
         },
       ),
     );
   }
+}
+
+class _UpdateWatcher extends StatefulWidget {
+  const _UpdateWatcher({required this.child});
+  final Widget child;
+
+  @override
+  State<_UpdateWatcher> createState() => _UpdateWatcherState();
+}
+
+class _UpdateWatcherState extends State<_UpdateWatcher> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) UpdateService.promptIfAvailable(context);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
